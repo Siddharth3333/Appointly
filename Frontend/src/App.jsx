@@ -19,6 +19,10 @@ export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [user, setUser] = useState("");
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+  const [authMode, setAuthMode] = useState("login");
+  const [registerForm, setRegisterForm] = useState({
+    name: "", email: "", password: "", business_name: ""
+  });
 
   const navigation = [
     { name: "Overview", icon: LayoutDashboard },
@@ -75,6 +79,31 @@ export default function App() {
       setUser(data.user?.name || data.name || loginForm.email);
     } catch (err) {
       setNotice(err.message || "Login failed. Check your credentials.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    setLoading(true);
+    setNotice("");
+
+    try {
+      await api("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify(registerForm),
+      });
+
+      setLoginForm({
+        email: registerForm.email,
+        password: registerForm.password,
+      });
+      setRegisterForm({ name: "", email: "", password: "", business_name: "" });
+      setAuthMode("login");
+      setNotice("Account created successfully! Please sign in.");
+    } catch (err) {
+      setNotice(err.message || "Registration failed.");
     } finally {
       setLoading(false);
     }
@@ -137,16 +166,42 @@ export default function App() {
         <div className="brand-mark"><CalendarCheck size={24}/></div>
         <h1>Appointly</h1>
         <p className="muted">Your appointments. Simplified.</p>
-        <form onSubmit={handleLogin}>
-          <label>Email</label>
-          <input type="email" required placeholder="you@example.com" value={loginForm.email}
-            onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}/>
-          <label>Password</label>
-          <input type="password" required placeholder="Your password" value={loginForm.password}
-            onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}/>
-          {notice && <div className="notice">{notice}</div>}
-          <button className="primary full" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
-        </form>
+
+        <div className="auth-toggle">
+          <button type="button" className={authMode === "login" ? "auth-tab active" : "auth-tab"} onClick={() => {setAuthMode("login");setNotice("");}}>Sign in</button>
+          <button type="button" className={authMode === "register" ? "auth-tab active" : "auth-tab"} onClick={() => {setAuthMode("register");setNotice("");}}>Sign up</button>
+        </div>
+
+        {authMode === "login" ? (
+          <form onSubmit={handleLogin}>
+            <label>Email</label>
+            <input type="email" required placeholder="you@example.com" value={loginForm.email}
+              onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}/>
+            <label>Password</label>
+            <input type="password" required placeholder="Your password" value={loginForm.password}
+              onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}/>
+            {notice && <div className="notice">{notice}</div>}
+            <button className="primary full" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister}>
+            <label>Full name</label>
+            <input type="text" required maxLength="120" placeholder="Your name" value={registerForm.name}
+              onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}/>
+            <label>Email</label>
+            <input type="email" required maxLength="255" placeholder="you@example.com" value={registerForm.email}
+              onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}/>
+            <label>Password</label>
+            <input type="password" required minLength="8" maxLength="128" placeholder="At least 8 characters" value={registerForm.password}
+              onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}/>
+            <label>Business name <span className="muted">(optional)</span></label>
+            <input type="text" maxLength="150" placeholder="Your business" value={registerForm.business_name}
+              onChange={(e) => setRegisterForm({ ...registerForm, business_name: e.target.value })}/>
+            {notice && <div className="notice">{notice}</div>}
+            <button className="primary full" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>
+          </form>
+        )}
+
         <div className="login-foot">Appointment management made simple.</div>
       </div>
     </div>
