@@ -12,13 +12,14 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
 
     CORS(
-        app,
-        supports_credentials=True,
-        origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173"
-        ]
-    )
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://appointly-frontend-k3vi.onrender.com"
+    ]
+)
 
     db.init_app(app)
     migrate.init_app(app, db)
